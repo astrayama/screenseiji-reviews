@@ -3,6 +3,35 @@
 import { useState } from "react";
 import { api, DeskTag, Category } from "./api";
 import { TAG_COLORS } from "@/lib/util";
+import type { TagKind } from "@/lib/util";
+
+/* What each kind is called, where it comes from, and what it goes on. */
+const KINDS: Record<TagKind, { label: string; source: string; empty: string; example: string; on: string; path: string }> = {
+  mood: {
+    label: "Moods",
+    source: "your own vocabulary",
+    empty: "— moods are your signature, invent a few",
+    example: "e.g. Melancholy",
+    on: "title",
+    path: "/archive?mood=",
+  },
+  genre: {
+    label: "Genres",
+    source: "created automatically by TMDB imports",
+    empty: "— import a film or series and they appear",
+    example: "e.g. Horror",
+    on: "title",
+    path: "/archive?genre=",
+  },
+  lens: {
+    label: "Lenses",
+    source: "how a blog post looks at things",
+    empty: "— philosophy, psychology, spirituality…",
+    example: "e.g. Philosophy",
+    on: "blog post",
+    path: "/blog?lens=",
+  },
+};
 
 export function TagsPanel({
   tags,
@@ -18,7 +47,7 @@ export function TagsPanel({
   const [catName, setCatName] = useState("");
   const [error, setError] = useState("");
   // add-failures belong next to the form that caused them, not at the foot
-  const [addError, setAddError] = useState<{ mood?: string; genre?: string }>({});
+  const [addError, setAddError] = useState<Partial<Record<TagKind, string>>>({});
   const [busy, setBusy] = useState(false);
 
   /* every mutation goes through here, so nothing ever fails silently */
@@ -35,9 +64,9 @@ export function TagsPanel({
     }
   }
 
-  const byKind = (k: "mood" | "genre") => tags.filter((t) => t.kind === k);
+  const byKind = (k: TagKind) => tags.filter((t) => t.kind === k);
 
-  async function addTag(kind: "mood" | "genre", name: string, color: string): Promise<boolean> {
+  async function addTag(kind: TagKind, name: string, color: string): Promise<boolean> {
     setBusy(true);
     setAddError((p) => ({ ...p, [kind]: undefined }));
     try {
@@ -67,7 +96,7 @@ export function TagsPanel({
   }
 
   /* Bulk order, not a two-row swap: swapping breaks when sort_order values tie. */
-  function moveTag(k: "mood" | "genre", id: string, dir: -1 | 1) {
+  function moveTag(k: TagKind, id: string, dir: -1 | 1) {
     const list = byKind(k);
     const i = list.findIndex((t) => t.id === id);
     const j = i + dir;
@@ -88,12 +117,12 @@ export function TagsPanel({
 
   return (
     <div className="col" style={{ gap: 26, maxWidth: 640 }}>
-      {(["mood", "genre"] as const).map((k) => (
+      {(["mood", "genre", "lens"] as const).map((k) => (
         <section key={k} className="col" style={{ gap: 8 }}>
           <div className="row between">
-            <span className="label">{k === "mood" ? "Moods" : "Genres"}</span>
+            <span className="label">{KINDS[k].label}</span>
             <span className="mono-note" style={{ fontSize: 10 }}>
-              {k === "genre" ? "created automatically by TMDB imports" : "your own vocabulary"}
+              {KINDS[k].source}
             </span>
           </div>
 
@@ -102,12 +131,7 @@ export function TagsPanel({
           <AddTagRow kind={k} busy={busy} count={byKind(k).length} onAdd={addTag} error={addError[k]} />
 
           {byKind(k).length === 0 && (
-            <span className="mono-note">
-              none yet{" "}
-              {k === "genre"
-                ? "— import a film or series and they appear"
-                : "— moods are your signature, invent a few"}
-            </span>
+            <span className="mono-note">none yet {KINDS[k].empty}</span>
           )}
           {byKind(k).map((t, i) => (
             <TagRow
@@ -120,7 +144,7 @@ export function TagsPanel({
               onMove={(dir) => moveTag(k, t.id, dir)}
               onPatch={(patch) => run(() => api("/api/desk/tags", { method: "PATCH", json: { id: t.id, ...patch } }))}
               onDelete={() =>
-                confirm(`Delete "${t.name}"? It'll vanish from every title. Renaming keeps your data.`) &&
+                confirm(`Delete "${t.name}"? It'll vanish from every ${KINDS[k].on}. Renaming keeps your data.`) &&
                 run(() => api(`/api/desk/tags?id=${t.id}`, { method: "DELETE" }))
               }
             />
@@ -187,7 +211,7 @@ function TagRow({
   onDelete: () => void;
 }) {
   const [kindWarning, setKindWarning] = useState(false);
-  const url = `/archive?${tag.kind === "genre" ? "genre" : "mood"}=${tag.slug}`;
+  const url = KINDS[tag.kind].path + tag.slug;
 
   return (
     <div className="gl col" style={{ padding: "10px 12px", gap: 8 }}>
@@ -203,7 +227,8 @@ function TagRow({
             if (v && v !== tag.name) onPatch({ name: v });
           }}
         />
-        {(["mood", "genre"] as const).map((k) => (
+        {/* a lens goes on posts, not titles, so it can't become a mood */}
+        {tag.kind !== "lens" && (["mood", "genre"] as const).map((k) => (
           <button
             key={k}
             className={tag.kind === k ? "chip chip--solid" : "chip"}
@@ -232,7 +257,7 @@ function TagRow({
           <>
             {" · "}
             <span style={{ color: "var(--pink)" }}>
-              not on any title yet, so it stays hidden on the site
+              not on any {KINDS[tag.kind].on} yet, so it stays hidden on the site
             </span>
           </>
         )}
@@ -326,10 +351,10 @@ function AddTagRow({
   onAdd,
   error,
 }: {
-  kind: "mood" | "genre";
+  kind: TagKind;
   busy: boolean;
   count: number;
-  onAdd: (kind: "mood" | "genre", name: string, color: string) => Promise<boolean>;
+  onAdd: (kind: TagKind, name: string, color: string) => Promise<boolean>;
   error?: string;
 }) {
   const [name, setName] = useState("");
@@ -347,7 +372,7 @@ function AddTagRow({
         <input
           className="input"
           style={{ width: 170 }}
-          placeholder={kind === "mood" ? "e.g. Melancholy" : "e.g. Horror"}
+          placeholder={KINDS[kind].example}
           value={name}
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); submit(); } }}

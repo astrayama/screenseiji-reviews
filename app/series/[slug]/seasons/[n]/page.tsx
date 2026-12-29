@@ -6,6 +6,7 @@ import { getSeasonPage, episodeHref } from "@/lib/queries";
 import { renderMarkdown } from "@/lib/markdown";
 import { TagRows } from "@/components/TagRows";
 import { PosterImg } from "@/components/PosterImg";
+import { PostsAbout } from "@/components/PostsAbout";
 import { EpisodeRows, EpisodeRowData } from "@/components/EpisodeRows";
 import { SubScoreBars } from "@/components/SubScoreBars";
 import { Score } from "@/components/Score";
@@ -139,6 +140,8 @@ export default async function SeasonPage({ params }: Props) {
           <SubScoreBars subScores={subScores} />
         </aside>
       </div>
+
+      <PostsAbout subject={{ seasonId: entry.season.id }} />
     </div>
   );
 }

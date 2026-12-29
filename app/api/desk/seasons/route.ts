@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireDesk, jsonError } from "@/lib/deskAuth";
+import { heldByPosts } from "@/lib/postHolds";
 import { adminDb } from "@/lib/supabase";
 
 /* Manual season creation for hand-added series (TMDB imports come pre-seasoned). */
@@ -34,6 +35,8 @@ export async function DELETE(req: NextRequest) {
   if (denied) return denied;
   const id = req.nextUrl.searchParams.get("id");
   if (!id) return jsonError("id required");
+  const held = await heldByPosts("season", id);
+  if (held) return jsonError(held, 409);
   const { error } = await adminDb().from("seasons").delete().eq("id", id);
   if (error) return jsonError(error.message, 500);
   return NextResponse.json({ ok: true });

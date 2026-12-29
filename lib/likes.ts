@@ -13,11 +13,19 @@ export function voterFromHeaders(h: Headers): string {
   return createHmac("sha256", secret).update(`like:${ip}`).digest("hex");
 }
 
-export async function getLikeState(reviewId: string, voter: string): Promise<LikeState> {
+/* Reviews and posts are liked the same way, in a table each. */
+export type Likeable = "review" | "post";
+export const LIKE_TABLES = {
+  review: { likes: "review_likes", key: "review_id", of: "reviews" },
+  post: { likes: "post_likes", key: "post_id", of: "posts" },
+} as const;
+
+export async function getLikeState(id: string, voter: string, kind: Likeable = "review"): Promise<LikeState> {
   const db = adminDb();
+  const { likes, key } = LIKE_TABLES[kind];
   const [{ count }, { data: mine }] = await Promise.all([
-    db.from("review_likes").select("review_id", { count: "exact", head: true }).eq("review_id", reviewId),
-    db.from("review_likes").select("review_id").eq("review_id", reviewId).eq("voter", voter).maybeSingle(),
+    db.from(likes).select(key, { count: "exact", head: true }).eq(key, id),
+    db.from(likes).select(key).eq(key, id).eq("voter", voter).maybeSingle(),
   ]);
   return { count: count ?? 0, liked: Boolean(mine) };
 }

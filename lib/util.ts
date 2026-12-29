@@ -54,11 +54,14 @@ export function avg(nums: number[]): number | null {
   return Math.round((nums.reduce((a, b) => a + b, 0) / nums.length) * 10) / 10;
 }
 
+/* Moods and genres describe a title; a lens is how a blog post looks at one. */
+export type TagKind = "genre" | "mood" | "lens";
+
 // Default pastel palette for tags — from the design's chip colors.
 /* Moods are Isa's own vocabulary; genres come from TMDB. Every surface that
    shows both keeps them apart, so the split lives in one place. Generic over
    the row shape so the desk's own tag type works here too. */
-export function splitTags<T extends { kind: "genre" | "mood" }>(tags: T[]): { moods: T[]; genres: T[] } {
+export function splitTags<T extends { kind: TagKind }>(tags: T[]): { moods: T[]; genres: T[] } {
   return {
     moods: tags.filter((t) => t.kind === "mood"),
     genres: tags.filter((t) => t.kind === "genre"),

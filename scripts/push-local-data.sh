@@ -48,6 +48,7 @@ fi
 # Parent tables before the tables that reference them, so foreign keys hold.
 TABLES=(franchises titles seasons episodes tags title_tags reviews
         subscore_categories review_subscores now_reviewing lists list_entries
+        posts post_links post_tags
         subscribers dispatches page_views site_config)
 
 DUMP=$(mktemp -t screen-sage-data)

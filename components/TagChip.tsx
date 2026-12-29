@@ -13,7 +13,7 @@ export function TagChip({
   href?: string;
 }) {
   const target =
-    href ?? `/archive?${tag.kind === "genre" ? "genre" : "mood"}=${tag.slug}`;
+    href ?? (tag.kind === "lens" ? `/blog?lens=${tag.slug}` : `/archive?${tag.kind}=${tag.slug}`);
   return (
     <Link
       href={target}

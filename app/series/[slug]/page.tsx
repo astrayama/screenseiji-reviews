@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { getSeriesPage, episodeHref, seasonHref } from "@/lib/queries";
 import { TagRows } from "@/components/TagRows";
 import { PosterImg } from "@/components/PosterImg";
+import { PostsAbout } from "@/components/PostsAbout";
 import { SeasonAccordion } from "@/components/SeasonAccordion";
 import { NewsletterBar } from "@/components/NewsletterBar";
 import { Reveal } from "@/components/Reveal";
@@ -89,6 +90,8 @@ export default async function SeriesPage({ params }: Props) {
           <p className="mono-note" style={{ margin: 0 }}>no seasons on record yet</p>
         </div>
       )}
+
+      <PostsAbout subject={{ titleId: title.id }} />
 
       <Reveal>
         <NewsletterBar />

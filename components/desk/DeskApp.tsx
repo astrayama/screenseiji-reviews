@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { api, Library, DeskTag, Category } from "./api";
+import { api, Library, DeskTag, DeskPostLite, Category } from "./api";
 import { WritePanel } from "./WritePanel";
+import { BlogPanel } from "./BlogPanel";
 import { LibraryPanel } from "./LibraryPanel";
 import { TagsPanel } from "./TagsPanel";
 import { RailPanel } from "./RailPanel";
@@ -11,7 +12,7 @@ import { ListsPanel } from "./ListsPanel";
 import { AudiencePanel } from "./AudiencePanel";
 import { SettingsPanel } from "./SettingsPanel";
 
-const TABS = ["Write", "Library", "Tags", "Rail", "Lists", "Audience", "Settings"] as const;
+const TABS = ["Write", "Blog", "Library", "Tags", "Rail", "Lists", "Audience", "Settings"] as const;
 export type DeskTab = (typeof TABS)[number];
 
 export function DeskApp() {
@@ -19,18 +20,27 @@ export function DeskApp() {
   const [library, setLibrary] = useState<Library | null>(null);
   const [tags, setTags] = useState<DeskTag[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [posts, setPosts] = useState<DeskPostLite[]>([]);
+  const [postsError, setPostsError] = useState("");
   const [error, setError] = useState("");
 
   const reload = useCallback(async () => {
     try {
-      const [lib, tg, cat] = await Promise.all([
+      const [lib, tg, cat, blog] = await Promise.all([
         api<Library>("/api/desk/titles"),
         api<{ tags: DeskTag[] }>("/api/desk/tags"),
         api<{ categories: Category[] }>("/api/desk/categories"),
+        // trouble with the blog shouldn't lock you out of the reviews
+        api<{ posts: DeskPostLite[] }>("/api/desk/posts").then(
+          (r) => ({ posts: r.posts, error: "" }),
+          (e) => ({ posts: null, error: e instanceof Error ? e.message : "couldn't load your posts" })
+        ),
       ]);
       setLibrary(lib);
       setTags(tg.tags);
       setCategories(cat.categories);
+      if (blog.posts) setPosts(blog.posts);
+      setPostsError(blog.error);
       setError("");
     } catch (e) {
       setError(e instanceof Error ? e.message : "couldn't load the desk");
@@ -70,6 +80,10 @@ export function DeskApp() {
     };
   }, []);
 
+  // Once opened, the Blog tab stays mounted behind the others: a long post
+  // shouldn't vanish because you went to look something up in the Library.
+  const [blogOpened, setBlogOpened] = useState(false);
+
   const router = useRouter();
   async function logout() {
     await fetch("/api/desk/logout", { method: "POST" });
@@ -103,7 +117,10 @@ export function DeskApp() {
             key={t}
             className={t === tab ? "chip chip--solid" : "chip"}
             style={{ cursor: "pointer", background: t === tab ? undefined : "none" }}
-            onClick={() => setTab(t)}
+            onClick={() => {
+              setTab(t);
+              if (t === "Blog") setBlogOpened(true);
+            }}
           >
             {t}
           </button>
@@ -132,12 +149,19 @@ export function DeskApp() {
           {tab === "Write" && (
             <WritePanel library={library} tags={tags} categories={categories} onChanged={reload} />
           )}
+          {blogOpened && (
+            <div style={{ display: tab === "Blog" ? undefined : "none" }}>
+              <BlogPanel posts={posts} loadError={postsError} library={library} tags={tags} onChanged={reload} />
+            </div>
+          )}
           {tab === "Library" && <LibraryPanel library={library} onChanged={reload} />}
           {tab === "Tags" && (
             <TagsPanel
               tags={tags}
               categories={categories}
-              usedTagIds={new Set(library.titleTags.map((tt) => tt.tag_id))}
+              usedTagIds={
+                new Set([...library.titleTags, ...posts.flatMap((p) => p.tags)].map((x) => x.tag_id))
+              }
               onChanged={reload}
             />
           )}

@@ -4,15 +4,24 @@ import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { Score } from "./Score";
 import { splitTags } from "@/lib/util";
+import type { TagKind } from "@/lib/util";
 
 type Results = {
   franchises: { franchise: { slug: string; name: string }; count: number }[];
   films: TitleHit[];
   series: TitleHit[];
+  lenses: { tag: { slug: string; name: string; color: string }; count: number }[];
+  posts: {
+    id: string;
+    href: string;
+    title: string;
+    coverUrl: string | null;
+    links: { label: string; posterUrl: string | null }[];
+  }[];
 };
 type TitleHit = {
   title: { slug: string; name: string; year: number | null; kind: string; poster_url: string | null };
-  tags: { id: string; name: string; color: string; kind: "genre" | "mood" }[];
+  tags: { id: string; name: string; color: string; kind: TagKind }[];
   score: number | null;
   emoji: string | null;
 };
@@ -62,6 +71,8 @@ export function SearchOverlay({ onClose }: { onClose: () => void }) {
             ...results.franchises.map((f) => `/franchises/${f.franchise.slug}`),
             ...results.films.map((h) => `/films/${h.title.slug}`),
             ...results.series.map((h) => `/series/${h.title.slug}`),
+            ...results.lenses.map((l) => `/blog?lens=${l.tag.slug}`),
+            ...results.posts.map((p) => p.href),
           ]
         : [],
     [results]
@@ -94,6 +105,8 @@ export function SearchOverlay({ onClose }: { onClose: () => void }) {
 
   const filmsBase = results ? results.franchises.length : 0;
   const seriesBase = results ? filmsBase + results.films.length : 0;
+  const lensBase = results ? seriesBase + results.series.length : 0;
+  const postBase = results ? lensBase + results.lenses.length : 0;
 
   const hitProps = (i: number, href: string) => ({
     className: `search-hit${i === focus ? " is-focused" : ""}`,
@@ -122,7 +135,7 @@ export function SearchOverlay({ onClose }: { onClose: () => void }) {
             ref={inputRef}
             value={q}
             onChange={(e) => onInput(e.target.value)}
-            placeholder="search films, series, franchises…"
+            placeholder="search films, series, posts, lenses…"
             style={{
               all: "unset",
               flex: 1,
@@ -204,9 +217,50 @@ export function SearchOverlay({ onClose }: { onClose: () => void }) {
                   </div>
                 )
             )}
+            {results.lenses.length > 0 && (
+              <div className="col" style={{ gap: 4 }}>
+                <span className="label" style={{ fontSize: 10 }}>Lenses</span>
+                {results.lenses.map((l, i) => (
+                  <div key={l.tag.slug} {...hitProps(lensBase + i, `/blog?lens=${l.tag.slug}`)}>
+                    <span className="chip chip--tag" style={{ ["--c" as string]: l.tag.color }}>{l.tag.name}</span>
+                    <span className="mono-note" style={{ marginLeft: "auto" }}>
+                      {l.count} post{l.count === 1 ? "" : "s"}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+            {results.posts.length > 0 && (
+              <div className="col" style={{ gap: 4 }}>
+                <span className="label" style={{ fontSize: 10 }}>Blog</span>
+                {results.posts.map((p, i) => {
+                  const art = p.coverUrl ?? p.links.find((l) => l.posterUrl)?.posterUrl;
+                  return (
+                    <div key={p.id} {...hitProps(postBase + i, p.href)}>
+                      {art ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={art}
+                          alt=""
+                          style={{ width: 44, height: 44, objectFit: "cover", borderRadius: 8, flex: "none" }}
+                        />
+                      ) : (
+                        <span style={{ width: 44, height: 44, borderRadius: 8, background: "var(--panel-2)", flex: "none" }} />
+                      )}
+                      <span className="col" style={{ gap: 2, minWidth: 0 }}>
+                        <b style={{ font: "700 15px/1.3 var(--display)", color: "var(--bright)" }}>{p.title}</b>
+                        <span className="mono-note" style={{ fontSize: 12 }}>
+                          {p.links.map((l) => l.label).join(" · ")}
+                        </span>
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
             {flat.length === 0 && (
               <p className="mono-note" style={{ textAlign: "center", padding: "10px 0" }}>
-                nothing in the archive matches “{q}”
+                nothing here matches “{q}”
               </p>
             )}
           </div>

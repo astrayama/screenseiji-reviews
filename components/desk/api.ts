@@ -1,5 +1,7 @@
 "use client";
 
+import type { TagKind } from "@/lib/util";
+
 export async function api<T = Record<string, unknown>>(
   path: string,
   init?: RequestInit & { json?: unknown }
@@ -22,7 +24,7 @@ export type DeskTag = {
   id: string;
   slug: string;
   name: string;
-  kind: "genre" | "mood";
+  kind: TagKind;
   color: string;
   sort_order: number;
 };
@@ -70,6 +72,35 @@ export type DeskReview = DeskReviewLite & {
   body_spoiler_free: string | null;
   body_spoilers: string | null;
   published_at: string | null;
+};
+
+/* One thing a post is about: exactly one of the ids is set. */
+export type DraftLink = {
+  title_id?: string | null;
+  season_id?: string | null;
+  episode_id?: string | null;
+  franchise_id?: string | null;
+  spoilers: boolean;
+};
+
+export type DeskPostLite = {
+  id: string;
+  slug: string;
+  title: string;
+  status: string;
+  publish_at: string | null;
+  published_at: string | null;
+  tags: { tag_id: string }[];
+  likes: number;
+};
+
+export type DeskPost = Omit<DeskPostLite, "likes"> & {
+  summary: string | null;
+  body: string | null;
+  cover_url: string | null;
+  cover_alt: string | null;
+  links: (DraftLink & { sort_order: number })[];
+  dispatches: { sent_at: string; recipient_count: number }[];
 };
 
 export type Category = { id: string; name: string; sort_order: number };
