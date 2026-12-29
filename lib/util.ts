@@ -49,6 +49,15 @@ export function fmtDate(iso: string | null | undefined): string {
   });
 }
 
+/* An ISO timestamp as a datetime-local box wants it: the same moment in the
+   browser's own time zone. The box reads what it's given as local time, so a
+   UTC string can't go in raw. */
+export function toLocalInput(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+}
+
 export function avg(nums: number[]): number | null {
   if (!nums.length) return null;
   return Math.round((nums.reduce((a, b) => a + b, 0) / nums.length) * 10) / 10;

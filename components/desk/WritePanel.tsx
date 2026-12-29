@@ -7,7 +7,7 @@ import { QueueSidebar } from "./QueueSidebar";
 import { Poster, UploadPoster } from "./shared";
 import { EmojiPicker } from "./EmojiPicker";
 import { Score } from "../Score";
-import { TAG_COLORS, readScore, typeScore } from "@/lib/util";
+import { TAG_COLORS, readScore, toLocalInput, typeScore } from "@/lib/util";
 
 type Subject =
   | { kind: "title"; id: string }
@@ -429,7 +429,7 @@ function ReviewEditor({
         body_spoiler_free: full.body_spoiler_free ?? "",
         body_spoilers: full.body_spoilers ?? "",
       });
-      setPublishAt(full.publish_at ? full.publish_at.slice(0, 16) : "");
+      setPublishAt(toLocalInput(full.publish_at));
     })();
   }, [subject]);
 
