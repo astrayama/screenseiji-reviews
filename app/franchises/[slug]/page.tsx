@@ -5,6 +5,7 @@ import { getFranchisePage, scoreForRootTitle, titleHref } from "@/lib/queries";
 import { splitTags } from "@/lib/util";
 import { TagChip } from "@/components/TagChip";
 import { PosterImg } from "@/components/PosterImg";
+import { PostsAbout } from "@/components/PostsAbout";
 import { FranchiseShelf } from "@/components/FranchiseShelf";
 import { Score } from "@/components/Score";
 import { Reveal } from "@/components/Reveal";
@@ -111,6 +112,8 @@ export default async function FranchisePage({ params }: Props) {
           )}
         </section>
       </Reveal>
+
+      <PostsAbout subject={{ franchiseId: franchise.id }} />
     </div>
   );
 }

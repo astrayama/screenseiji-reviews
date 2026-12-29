@@ -60,6 +60,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <nav className="footer-links">
               <Link href="/archive">Archive</Link>
               <Link href="/lists">Lists</Link>
+              <Link href="/blog">Blog</Link>
               <Link href="/about">About</Link>
               <a href="/feed.xml">RSS</a>
             </nav>

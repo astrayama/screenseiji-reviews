@@ -12,6 +12,7 @@ const NAV = [
   { label: "Series", href: "/archive?type=series", match: "/series" },
   { label: "Moods", href: "/moods", match: "/moods" },
   { label: "Lists", href: "/lists", match: "/lists" },
+  { label: "Blog", href: "/blog", match: "/blog" },
   { label: "About", href: "/about", match: "/about" },
 ];
 

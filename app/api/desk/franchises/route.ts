@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireDesk, jsonError } from "@/lib/deskAuth";
+import { heldByPosts } from "@/lib/postHolds";
 import { adminDb } from "@/lib/supabase";
 import { slugify } from "@/lib/util";
 
@@ -66,6 +67,8 @@ export async function DELETE(req: NextRequest) {
   if (denied) return denied;
   const id = req.nextUrl.searchParams.get("id");
   if (!id) return jsonError("id required");
+  const held = await heldByPosts("franchise", id);
+  if (held) return jsonError(held, 409);
   // titles keep existing — their franchise_id becomes null (FK on delete set null)
   const { error } = await adminDb().from("franchises").delete().eq("id", id);
   if (error) return jsonError(error.message, 500);

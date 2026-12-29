@@ -416,6 +416,8 @@ a.chip--solid:hover, button.chip--solid:hover { color: var(--amber-ink); border-
 .prose ol { list-style: decimal; }
 .prose li::marker { color: var(--amber); }
 .prose img { max-width: 100%; border-radius: 16px; }
+.prose figure { margin: 2em 0; }
+.prose figcaption { margin-top: 10px; font-size: 14px; line-height: 1.5; color: var(--muted); }
 
 /* A pull quote should land like a headline, not like body copy: the display
    face's italic at size, set off by the accent rule. The quote marks live
@@ -436,6 +438,48 @@ a.chip--solid:hover, button.chip--solid:hover { color: var(--amber-ink); border-
 
 .pull-quote::before { content: "\201C"; }
 .pull-quote::after { content: "\201D"; }
+
+/* ---------- blog ---------- */
+
+.post-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 40px 24px;
+}
+.post-art {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: linear-gradient(160deg, #221d31, #2a2040);
+  transition: box-shadow 0.3s ease;
+}
+.post-card:hover .post-art { box-shadow: 0 0 0 2px var(--bright), 0 18px 40px rgba(0, 0, 0, 0.45); }
+.post-card:hover .ttl { color: var(--amber); }
+.post-card .ttl { transition: color 0.2s; }
+/* no cover: the posters of what it's about, side by side */
+.post-art--posters { display: flex; overflow: hidden; }
+.post-art--posters img { flex: 1; min-width: 0; height: 100%; object-fit: cover; object-position: center 25%; }
+.post-about { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.post-summary {
+  margin: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.post-cover { display: block; width: 100%; max-height: 560px; object-fit: cover; border-radius: 24px; }
+.spoiler-note {
+  margin: 0;
+  padding: 14px 18px;
+  border: 1px solid color-mix(in srgb, var(--pink) 32%, var(--line));
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--pink) 7%, var(--panel));
+  color: var(--bright);
+  font-weight: 500;
+}
 
 /* ---------- reveal on scroll ---------- */
 
@@ -658,6 +702,8 @@ textarea.input { font-family: var(--sans); line-height: 1.55; resize: vertical; 
 @media (max-width: 960px) {
   .review-grid { grid-template-columns: 1fr; grid-template-areas: "side" "main"; gap: 24px; }
   .review-side { position: static; }
+  /* a review leads with its verdict; a post leads with its own words */
+  .review-grid--post { grid-template-areas: "main" "side"; }
 }
 
 @media (max-width: 640px) {

@@ -1,5 +1,6 @@
 import { db } from "./supabase";
 import { avg } from "./util";
+import type { TagKind } from "./util";
 import { normalizeEmoji } from "./emoji";
 
 /* ---------- row types ---------- */
@@ -8,7 +9,7 @@ export type Tag = {
   id: string;
   slug: string;
   name: string;
-  kind: "genre" | "mood";
+  kind: TagKind;
   color: string;
   sort_order: number;
 };

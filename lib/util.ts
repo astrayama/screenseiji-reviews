@@ -49,16 +49,28 @@ export function fmtDate(iso: string | null | undefined): string {
   });
 }
 
+/* An ISO timestamp as a datetime-local box wants it: the same moment in the
+   browser's own time zone. The box reads what it's given as local time, so a
+   UTC string can't go in raw. */
+export function toLocalInput(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+}
+
 export function avg(nums: number[]): number | null {
   if (!nums.length) return null;
   return Math.round((nums.reduce((a, b) => a + b, 0) / nums.length) * 10) / 10;
 }
 
+/* Moods and genres describe a title; a lens is how a blog post looks at one. */
+export type TagKind = "genre" | "mood" | "lens";
+
 // Default pastel palette for tags — from the design's chip colors.
 /* Moods are Isa's own vocabulary; genres come from TMDB. Every surface that
    shows both keeps them apart, so the split lives in one place. Generic over
    the row shape so the desk's own tag type works here too. */
-export function splitTags<T extends { kind: "genre" | "mood" }>(tags: T[]): { moods: T[]; genres: T[] } {
+export function splitTags<T extends { kind: TagKind }>(tags: T[]): { moods: T[]; genres: T[] } {
   return {
     moods: tags.filter((t) => t.kind === "mood"),
     genres: tags.filter((t) => t.kind === "genre"),

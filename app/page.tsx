@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { getHomeData } from "@/lib/queries";
+import { getPosts } from "@/lib/posts";
 import { splitTags } from "@/lib/util";
 import { Ticker } from "@/components/Ticker";
 import { TagChip } from "@/components/TagChip";
 import { PosterImg } from "@/components/PosterImg";
+import { PostCards } from "@/components/PostCards";
 import { NewsletterBar } from "@/components/NewsletterBar";
 import { Score } from "@/components/Score";
 import { Reveal } from "@/components/Reveal";
@@ -12,7 +14,7 @@ export const dynamic = "force-dynamic";
 
 /* Wireframe 4a — mood-first home with the now-reviewing rail beside the hero */
 export default async function HomePage() {
-  const { featured, fresh, ticker, moods, rail, total } = await getHomeData();
+  const [{ featured, fresh, ticker, moods, rail, total }, posts] = await Promise.all([getHomeData(), getPosts()]);
 
   return (
     <div className="wrap col" style={{ gap: 64 }}>
@@ -167,6 +169,19 @@ export default async function HomePage() {
           )}
         </section>
       </Reveal>
+      )}
+
+      {/* from the blog */}
+      {posts.length > 0 && (
+        <Reveal delay={120}>
+          <section className="col" style={{ gap: 24 }}>
+            <div className="row between" style={{ alignItems: "baseline" }}>
+              <h2 className="sec-title">From the blog</h2>
+              <Link className="mono-note" href="/blog">all posts →</Link>
+            </div>
+            <PostCards posts={posts.slice(0, 3)} />
+          </section>
+        </Reveal>
       )}
 
       {/* newsletter */}

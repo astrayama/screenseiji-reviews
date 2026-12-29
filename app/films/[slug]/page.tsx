@@ -7,6 +7,7 @@ import { renderMarkdown } from "@/lib/markdown";
 import { fmtRuntime, fmtDate } from "@/lib/util";
 import { TagRows } from "@/components/TagRows";
 import { PosterImg } from "@/components/PosterImg";
+import { PostsAbout } from "@/components/PostsAbout";
 import { Score } from "@/components/Score";
 import { normalizeEmoji } from "@/lib/emoji";
 import { SubScoreBars } from "@/components/SubScoreBars";
@@ -169,6 +170,8 @@ export default async function FilmPage({ params }: Props) {
           </Reveal>
         </aside>
       </div>
+
+      <PostsAbout subject={{ titleId: title.id }} />
 
       <Reveal>
         <NewsletterBar />

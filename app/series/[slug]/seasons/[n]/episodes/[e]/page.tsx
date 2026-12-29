@@ -7,6 +7,7 @@ import { renderMarkdown } from "@/lib/markdown";
 import { fmtDate } from "@/lib/util";
 import { TagRows } from "@/components/TagRows";
 import { PosterImg } from "@/components/PosterImg";
+import { PostsAbout } from "@/components/PostsAbout";
 import { Score } from "@/components/Score";
 import { SubScoreBars } from "@/components/SubScoreBars";
 import { SpoilerZone } from "@/components/SpoilerZone";
@@ -200,6 +201,8 @@ export default async function EpisodePage({ params }: Props) {
           </Reveal>
         </aside>
       </div>
+
+      <PostsAbout subject={{ episodeId: episode.id }} />
 
       <Reveal>
         <NewsletterBar />

@@ -1,27 +1,21 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { marked } from "marked";
 import { api, Library, DeskTag, DeskTitle, DeskReview, Category } from "./api";
 import { QueueSidebar } from "./QueueSidebar";
 import { Poster, UploadPoster } from "./shared";
 import { EmojiPicker } from "./EmojiPicker";
+import { NewTagChip } from "./NewTagChip";
+import { useTmdbSearch } from "./useTmdbSearch";
+import type { TmdbHit } from "./useTmdbSearch";
 import { Score } from "../Score";
-import { TAG_COLORS, readScore, typeScore } from "@/lib/util";
+import { renderMarkdown } from "@/lib/markdown";
+import { readScore, toLocalInput, typeScore } from "@/lib/util";
 
 type Subject =
   | { kind: "title"; id: string }
   | { kind: "season"; id: string; label: string }
   | { kind: "episode"; id: string; label: string };
-
-type TmdbHit = {
-  tmdbId: number;
-  kind: "film" | "series";
-  name: string;
-  year: number | null;
-  posterUrl: string | null;
-  overview: string;
-};
 
 export function WritePanel({
   library,
@@ -88,38 +82,16 @@ function PickOrAdd({
   setSubject: (s: Subject | null) => void;
 }) {
   const [q, setQ] = useState("");
-  const [hits, setHits] = useState<TmdbHit[]>([]);
-  const [tmdbConfigured, setTmdbConfigured] = useState(true);
   const [busy, setBusy] = useState<number | null>(null);
-  const [error, setError] = useState("");
+  const [importError, setImportError] = useState("");
   const [manualOpen, setManualOpen] = useState(false);
+  const { hits, configured: tmdbConfigured, error: searchError } = useTmdbSearch(q);
+  const error = importError || searchError;
 
   function onInput(value: string) {
     setQ(value);
-    if (value.trim().length < 2) setHits([]);
+    setImportError("");
   }
-
-  useEffect(() => {
-    if (q.trim().length < 2) return;
-    const ctrl = new AbortController();
-    const t = setTimeout(async () => {
-      try {
-        const res = await fetch(`/api/desk/tmdb/search?q=${encodeURIComponent(q.trim())}`, { signal: ctrl.signal });
-        const body = await res.json();
-        if (res.ok) {
-          setTmdbConfigured(body.configured !== false);
-          setHits(body.hits ?? []);
-          setError("");
-        } else setError(body.error ?? "search failed");
-      } catch {
-        /* aborted */
-      }
-    }, 250);
-    return () => {
-      clearTimeout(t);
-      ctrl.abort();
-    };
-  }, [q]);
 
   const libraryMatches = useMemo(() => {
     const needle = q.trim().toLowerCase();
@@ -129,7 +101,7 @@ function PickOrAdd({
 
   async function importHit(hit: TmdbHit) {
     setBusy(hit.tmdbId);
-    setError("");
+    setImportError("");
     try {
       const { title } = await api<{ title: DeskTitle }>("/api/desk/tmdb/import", {
         method: "POST",
@@ -137,10 +109,8 @@ function PickOrAdd({
       });
       await onChanged();
       pick({ ...title, seasons: title.seasons ?? [], franchise: title.franchise ?? null });
-      setQ("");
-      setHits([]);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "import failed");
+      setImportError(e instanceof Error ? e.message : "import failed");
     } finally {
       setBusy(null);
     }
@@ -150,7 +120,6 @@ function PickOrAdd({
     onPick(t);
     setSubject(t.kind === "film" ? { kind: "title", id: t.id } : null);
     setQ("");
-    setHits([]);
   }
 
   return (
@@ -429,7 +398,7 @@ function ReviewEditor({
         body_spoiler_free: full.body_spoiler_free ?? "",
         body_spoilers: full.body_spoilers ?? "",
       });
-      setPublishAt(full.publish_at ? full.publish_at.slice(0, 16) : "");
+      setPublishAt(toLocalInput(full.publish_at));
     })();
   }, [subject]);
 
@@ -566,7 +535,18 @@ function ReviewEditor({
                   );
                 })}
                 {kind === "mood" ? (
-                  <NewMoodChip titleId={title.id} existing={tags} onChanged={onChanged} />
+                  <NewTagChip
+                    kind="mood"
+                    existing={tags}
+                    // apply it to this review's title straight away
+                    onCreated={async (tag) => {
+                      await api("/api/desk/title-tags", {
+                        method: "POST",
+                        json: { title_id: title.id, tag_id: tag.id, on: true },
+                      });
+                      await onChanged();
+                    }}
+                  />
                 ) : (
                   !group.length && (
                     <span className="mono-note" style={{ fontSize: 10 }}>
@@ -723,107 +703,16 @@ function ReviewEditor({
         <div className="gl col" style={{ padding: 18, gap: 10 }}>
           <span className="label" style={{ fontSize: 10 }}>Preview</span>
           {form.verdict && <p style={{ margin: 0, color: "var(--bright)" }}>{form.verdict}</p>}
-          <div className="prose" dangerouslySetInnerHTML={{ __html: marked.parse(form.body_spoiler_free || "*nothing yet*") as string }} />
+          <div className="prose" dangerouslySetInnerHTML={{ __html: renderMarkdown(form.body_spoiler_free || "*nothing yet*") }} />
           {form.pull_quote && <div className="pull-quote">{form.pull_quote}</div>}
           {form.body_spoilers && (
             <>
               <span className="label" style={{ fontSize: 10 }}>Spoiler zone</span>
-              <div className="prose" dangerouslySetInnerHTML={{ __html: marked.parse(form.body_spoilers) as string }} />
+              <div className="prose" dangerouslySetInnerHTML={{ __html: renderMarkdown(form.body_spoilers) }} />
             </>
           )}
         </div>
       )}
     </section>
-  );
-}
-
-/* ---------------- invent a mood while writing ---------------- */
-
-/* Moods are the one tag kind that only ever comes from Isa — TMDB supplies
-   genres. Creating one here applies it to the open review immediately, which
-   also means it shows up publicly as soon as that review is published. */
-function NewMoodChip({
-  titleId,
-  existing,
-  onChanged,
-}: {
-  titleId: string;
-  existing: DeskTag[];
-  onChanged: () => Promise<void>;
-}) {
-  const [open, setOpen] = useState(false);
-  const [name, setName] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-
-  async function create() {
-    const clean = name.trim();
-    if (!clean) return;
-    setBusy(true);
-    setError("");
-    try {
-      const moods = existing.filter((t) => t.kind === "mood");
-      const { tag } = await api<{ tag: DeskTag }>("/api/desk/tags", {
-        method: "POST",
-        json: {
-          name: clean,
-          kind: "mood",
-          color: TAG_COLORS[moods.length % TAG_COLORS.length],
-          sort_order: moods.length,
-        },
-      });
-      // apply it to this review's title straight away
-      await api("/api/desk/title-tags", {
-        method: "POST",
-        json: { title_id: titleId, tag_id: tag.id, on: true },
-      });
-      setName("");
-      setOpen(false);
-      await onChanged();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "couldn't add that mood");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  if (!open) {
-    return (
-      <button
-        className="chip"
-        style={{ cursor: "pointer", background: "none", borderStyle: "dashed" }}
-        onClick={() => setOpen(true)}
-      >
-        ＋ new mood
-      </button>
-    );
-  }
-
-  return (
-    <span className="row" style={{ gap: 5 }}>
-      <input
-        className="input"
-        autoFocus
-        placeholder="e.g. Melancholy"
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") { e.preventDefault(); create(); }
-          if (e.key === "Escape") { setOpen(false); setName(""); setError(""); }
-        }}
-        style={{ width: 150, padding: "5px 10px" }}
-      />
-      <button className="chip chip--solid" style={{ cursor: "pointer" }} onClick={create} disabled={busy || !name.trim()}>
-        {busy ? "…" : "add"}
-      </button>
-      <button
-        className="chip"
-        style={{ cursor: "pointer", background: "none" }}
-        onClick={() => { setOpen(false); setName(""); setError(""); }}
-      >
-        ✕
-      </button>
-      {error && <span className="mono-note" style={{ color: "var(--pink)" }}>{error}</span>}
-    </span>
   );
 }

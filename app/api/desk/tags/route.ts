@@ -21,7 +21,7 @@ export async function POST(req: NextRequest) {
     return jsonError("bad request");
   }
   if (!body.name?.trim()) return jsonError("name required");
-  const kind = body.kind === "genre" ? "genre" : "mood";
+  const kind = body.kind === "genre" || body.kind === "lens" ? body.kind : "mood";
   const color = /^#[0-9a-f]{6}$/i.test(body.color ?? "") ? body.color : "#c9a8e8";
   const db = adminDb();
 
@@ -92,6 +92,8 @@ export async function PATCH(req: NextRequest) {
     // frozen, so /archive?mood=cozy keeps working after a rename.
     patch.name = body.name.trim();
   }
+  // mood ↔ genre only: a lens lives on posts, so turning one into the other
+  // would strand it on things it can't describe
   if (body.kind === "genre" || body.kind === "mood") patch.kind = body.kind;
   if (body.color && /^#[0-9a-f]{6}$/i.test(body.color)) patch.color = body.color;
   if (typeof body.sort_order === "number") patch.sort_order = body.sort_order;

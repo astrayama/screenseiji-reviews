@@ -2,15 +2,18 @@
 
 import { useState } from "react";
 
-/* "Lovely review" — one like per IP, a second tap takes it back. The page
+/* "Lovely review" (or post) — one like per IP, a second tap takes it back. The page
    hands in the server's count and whether this reader already liked it, so
    there's no flash on load. Optimistic, rolled back if the request fails. */
 export function LikeButton({
   reviewId,
+  postId,
   initialCount,
   initialLiked,
 }: {
-  reviewId: string;
+  /** one or the other */
+  reviewId?: string;
+  postId?: string;
   initialCount: number;
   initialLiked: boolean;
 }) {
@@ -30,7 +33,7 @@ export function LikeButton({
       const res = await fetch("/api/likes", {
         method: like ? "POST" : "DELETE",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ reviewId }),
+        body: JSON.stringify(postId ? { postId } : { reviewId }),
       });
       if (!res.ok) throw new Error();
       setState(await res.json());
@@ -44,7 +47,7 @@ export function LikeButton({
   return (
     <div className="row between" style={{ flexWrap: "wrap", gap: 14 }}>
       <span style={{ fontSize: 14, color: "var(--muted)" }}>
-        Did this review help you find your next watch?
+        {postId ? "Did this one leave you thinking?" : "Did this review help you find your next watch?"}
       </span>
       <button
         className={`like-btn${state.liked ? " is-liked" : ""}${pop && state.liked ? " pop" : ""}`}
@@ -54,7 +57,7 @@ export function LikeButton({
         <svg width="16" height="16" viewBox="0 0 24 24" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
           <path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3.4 4.5 7 4.5c2.1 0 3.6 1.2 5 3 1.4-1.8 2.9-3 5-3 3.6 0 5.6 3.5 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2Z" />
         </svg>
-        Lovely review · {state.count}
+        Lovely {postId ? "post" : "review"} · {state.count}
       </button>
     </div>
   );
