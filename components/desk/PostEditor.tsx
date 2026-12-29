@@ -11,6 +11,7 @@ import { keepUnsaved, settleUnsaved } from "./unsaved";
 import type { PostForm } from "./unsaved";
 import { renderMarkdown } from "@/lib/markdown";
 import { isLive, spoilerLine } from "@/lib/postRules";
+import { toLocalInput } from "@/lib/util";
 
 function toForm(p: DeskPost | null): PostForm {
   return {
@@ -25,15 +26,8 @@ function toForm(p: DeskPost | null): PostForm {
         title_id, season_id, episode_id, franchise_id, spoilers,
       })),
     tag_ids: p?.tags.map((t) => t.tag_id) ?? [],
-    publish_at: toLocalInput(p?.publish_at ?? null),
+    publish_at: toLocalInput(p?.publish_at),
   };
-}
-
-/* A datetime-local box reads as local time, so an ISO string can't go in raw. */
-function toLocalInput(iso: string | null): string {
-  if (!iso) return "";
-  const d = new Date(iso);
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 }
 
 const DONE: Record<string, string> = {

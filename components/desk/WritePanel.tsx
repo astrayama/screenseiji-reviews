@@ -10,7 +10,7 @@ import { useTmdbSearch } from "./useTmdbSearch";
 import type { TmdbHit } from "./useTmdbSearch";
 import { Score } from "../Score";
 import { renderMarkdown } from "@/lib/markdown";
-import { readScore, typeScore } from "@/lib/util";
+import { readScore, toLocalInput, typeScore } from "@/lib/util";
 
 type Subject =
   | { kind: "title"; id: string }
@@ -398,7 +398,7 @@ function ReviewEditor({
         body_spoiler_free: full.body_spoiler_free ?? "",
         body_spoilers: full.body_spoilers ?? "",
       });
-      setPublishAt(full.publish_at ? full.publish_at.slice(0, 16) : "");
+      setPublishAt(toLocalInput(full.publish_at));
     })();
   }, [subject]);
 
